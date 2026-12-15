@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test_proc.dir/link.d CMakeFiles/test_proc.dir/tests/test_proc.c.o CMakeFiles/test_proc.dir/src/tr_proc.c.o -o test_proc

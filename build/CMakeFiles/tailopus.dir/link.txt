@@ -1,0 +1,2 @@
+/usr/bin/ar qc libtailopus.a "CMakeFiles/tailopus.dir/tmp/tr-fork/shared/TailOpus.c.o"
+/usr/bin/ranlib libtailopus.a

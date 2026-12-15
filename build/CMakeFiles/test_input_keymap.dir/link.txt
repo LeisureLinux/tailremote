@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test_input_keymap.dir/link.d CMakeFiles/test_input_keymap.dir/tests/test_input_keymap.c.o -o test_input_keymap

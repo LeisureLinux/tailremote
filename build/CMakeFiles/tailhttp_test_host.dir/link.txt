@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG -flto=auto -Wl,--dependency-file=CMakeFiles/tailhttp_test_host.dir/link.d CMakeFiles/tailhttp_test_host.dir/tests/tailhttp_test_host.c.o CMakeFiles/tailhttp_test_host.dir/src/tr_json.c.o -o tailhttp_test_host  libtailhttp.a -lpthread

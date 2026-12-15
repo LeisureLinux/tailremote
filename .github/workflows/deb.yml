@@ -27,7 +27,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             git ca-certificates gzip gh cmake gcc pkg-config \
-            wayland-scanner wayland-protocols libwayland-dev \
+            wayland-protocols libwayland-dev \
             libpipewire-0.3-dev libssl-dev libgbm-dev libdrm-dev \
             python3 curl
       - uses: actions/checkout@v4
@@ -63,6 +63,7 @@ jobs:
             dist/usr/share/icons/hicolor/180x180/apps/tailremote.png
           # Upstream service targets hyprland-session.target; niri uses
           # the generic graphical-session.target.
+          install -Dm644 /dev/null dist/usr/lib/systemd/user/tailremote-host.service
           sed 's/^WantedBy=.*/WantedBy=graphical-session.target/' \
             linux/packaging/tailremote-host.service \
             > dist/usr/lib/systemd/user/tailremote-host.service
