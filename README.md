@@ -26,6 +26,12 @@ That's ~103 lines of C. Everything else (capture, encode, input, audio, WebRTC) 
 
 CI builds an **amd64 `.deb` for Debian 13** in a `debian:trixie` container and attaches it to tagged releases. The package ships the binary, web assets, desktop entry and a systemd user unit retargeted from `hyprland-session.target` to the generic `graphical-session.target`.
 
+### Sibling project: Trayscale (tailnet GUI)
+
+This fork is part of a small set of Debian 13 desktop tools maintained under the same account. If you also need a **GUI to inspect your tailnet** (devices, MagicDNS IPs, exit-node switching, connection status), take a look at [LeisureLinux/trayscale](https://github.com/LeisureLinux/trayscale) — a Chinese-localized (简体/繁体) fork of the unofficial Tailscale desktop GUI, built against Debian 13's native libadwaita with an amd64 `.deb` too.
+
+TailRemote answers "let me see and drive that machine's desktop"; Trayscale answers "what is on my tailnet and how is it connected". They complement each other and share the same "native, small, system libraries, no bundled GUI stack" approach on Debian 13.
+
 <div align="center">
 
 [Benchmarked #1 against Parsec, Moonlight, RDP, RustDesk, TeamViewer, AnyDesk & more →](https://tailremote.com/blog/fastest-remote-desktop-benchmark)
