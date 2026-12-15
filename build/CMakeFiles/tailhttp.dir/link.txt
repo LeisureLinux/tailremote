@@ -1,2 +1,0 @@
-/usr/bin/ar qc libtailhttp.a CMakeFiles/tailhttp.dir/src/tailhttp/tailhttp.c.o CMakeFiles/tailhttp.dir/src/tailhttp/tailhttp_request.c.o CMakeFiles/tailhttp.dir/src/tailhttp/tailhttp_response.c.o
-/usr/bin/ranlib libtailhttp.a

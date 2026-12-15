@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG -flto=auto -Wl,--dependency-file=CMakeFiles/test_tailhttp_guards.dir/link.d CMakeFiles/test_tailhttp_guards.dir/tests/test_tailhttp_guards.c.o CMakeFiles/test_tailhttp_guards.dir/src/tr_json.c.o -o test_tailhttp_guards  libtailhttp.a -lpthread

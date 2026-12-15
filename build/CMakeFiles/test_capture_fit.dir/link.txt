@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test_capture_fit.dir/link.d CMakeFiles/test_capture_fit.dir/tests/test_capture_fit.c.o -o test_capture_fit

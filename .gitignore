@@ -7,3 +7,8 @@ macos/dist/
 __pycache__/
 dist/
 tailrtc/.deps/
+
+# CMake build output (niri fork CI builds locally too)
+/build/
+/dist/
+*.deb
