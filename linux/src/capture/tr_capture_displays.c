@@ -23,6 +23,94 @@ static int run_hyprctl(const char *const argv[], char **out_buf, size_t *out_len
     return (rc == 0 && exit_code == 0) ? 0 : -1;
 }
 
+/* niri (generic wlroots Wayland compositor) exposes outputs as a JSON object
+ * keyed by output name via `niri msg --json outputs`. This is the equivalent
+ * of `hyprctl -j monitors` for non-Hyprland compositors. */
+static int run_niri(const char *const argv[], char **out_buf, size_t *out_len) {
+    int exit_code = -1;
+    int rc = tr_proc_capture(argv, 2000, 1024 * 1024, false, out_buf, out_len, &exit_code);
+    return (rc == 0 && exit_code == 0) ? 0 : -1;
+}
+
+static int list_displays_niri(tr_display_t *out, int max_out) {
+    const char *argv[] = {"niri", "msg", "--json", "outputs", NULL};
+    char *json = NULL;
+    size_t json_len = 0;
+    if (run_niri(argv, &json, &json_len) != 0 || !json) {
+        free(json);
+        return -1;
+    }
+    tr_jv_t *root = tr_json_parse(json, json_len);
+    free(json);
+    if (!tr_jv_is_obj(root)) {
+        tr_json_free(root);
+        return -1;
+    }
+
+    /* Determine focused output name for `primary`. */
+    char focused[64] = {0};
+    {
+        const char *fargv[] = {"niri", "msg", "--json", "focused-output", NULL};
+        char *fjson = NULL;
+        size_t flen = 0;
+        if (run_niri(fargv, &fjson, &flen) == 0 && fjson) {
+            tr_jv_t *fj = tr_json_parse(fjson, flen);
+            if (tr_jv_is_obj(fj)) {
+                snprintf(focused, sizeof(focused), "%s",
+                         tr_jv_str(tr_jv_get(fj, "name"), ""));
+            }
+            tr_json_free(fj);
+        }
+        free(fjson);
+    }
+
+    int count = 0;
+    size_t n = tr_jv_len(root); /* object -> number of pairs */
+    for (size_t i = 0; i < n && count < max_out; ++i) {
+        const char *name = tr_jv_obj_key(root, i);
+        const tr_jv_t *o = tr_jv_obj_val_at(root, i);
+        if (!name || !tr_jv_is_obj(o)) continue;
+
+        const tr_jv_t *logical = tr_jv_get(o, "logical");
+        if (!tr_jv_is_obj(logical)) continue;
+
+        int cm = (int)tr_jv_i64(tr_jv_get(o, "current_mode"), 0);
+        const tr_jv_t *modes = tr_jv_get(o, "modes");
+        const tr_jv_t *mode = (tr_jv_is_arr(modes) && cm >= 0)
+                                ? tr_jv_at(modes, (size_t)cm) : NULL;
+        double mhz = tr_jv_num(tr_jv_get(mode, "refresh_rate"), 0.0);
+
+        tr_display_t disp;
+        memset(&disp, 0, sizeof(disp));
+        snprintf(disp.id, sizeof(disp.id), "%s", name);
+        snprintf(disp.name, sizeof(disp.name), "%s %s",
+                 tr_jv_str(tr_jv_get(o, "make"), ""),
+                 tr_jv_str(tr_jv_get(o, "model"), name));
+        /* trim trailing space if make was empty */
+        size_t nl = strlen(disp.name);
+        while (nl > 0 && disp.name[nl - 1] == ' ') disp.name[--nl] = '\0';
+
+        disp.x = (int32_t)tr_jv_i64(tr_jv_get(logical, "x"), 0);
+        disp.y = (int32_t)tr_jv_i64(tr_jv_get(logical, "y"), 0);
+        disp.width = (int32_t)tr_jv_i64(tr_jv_get(logical, "width"), 0);
+        disp.height = (int32_t)tr_jv_i64(tr_jv_get(logical, "height"), 0);
+        disp.scale = (float)tr_jv_num(tr_jv_get(logical, "scale"), 1.0);
+        disp.refresh_hz = (int32_t)lround(mhz / 1000.0);
+        disp.primary = (focused[0] && strcmp(focused, name) == 0);
+        disp.headless = false;
+
+        if (disp.width > 0 && disp.height > 0) out[count++] = disp;
+    }
+
+    if (count > 0) {
+        bool any_primary = false;
+        for (int i = 0; i < count; ++i) if (out[i].primary) any_primary = true;
+        if (!any_primary) out[0].primary = true;
+    }
+    tr_json_free(root);
+    return count;
+}
+
 int tr_capture_list_displays(tr_display_t *out, int max_out) {
     if (!out || max_out <= 0) {
         return -1;
@@ -33,7 +121,8 @@ int tr_capture_list_displays(tr_display_t *out, int max_out) {
     size_t json_len = 0;
     if (run_hyprctl(argv, &json, &json_len) != 0 || !json) {
         free(json);
-        return -1;
+        /* Not Hyprland: try niri / generic wlroots compositor. */
+        return list_displays_niri(out, max_out);
     }
 
     tr_jv_t *root = tr_json_parse(json, json_len);

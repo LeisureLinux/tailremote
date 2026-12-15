@@ -1,0 +1,89 @@
+name: Build Debian 13 (.deb)
+
+# Build an amd64 .deb of this fork for Debian 13 (trixie).
+# The fork adds niri output enumeration so the host works on generic
+# wlroots compositors (niri) in addition to upstream Hyprland/Omarchy.
+# See the "Why fork?" section in README.md.
+
+on:
+  push:
+    branches: [niri]
+    tags: ['v*']
+  pull_request:
+    branches: [niri]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates gzip gh cmake gcc pkg-config \
+            wayland-scanner wayland-protocols libwayland-dev \
+            libpipewire-0.3-dev libssl-dev libgbm-dev libdrm-dev \
+            python3 curl
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build binary
+        run: |
+          set -e
+          VERSION="${GITHUB_REF_NAME}"
+          case "$VERSION" in
+            v*) PKGVER="${VERSION#v}" ;;
+            *)  PKGVER="2.0.0+niri+$(printf %s "$GITHUB_SHA" | cut -c1-8)" ;;
+          esac
+          echo "PKGVER=${PKGVER}" >> "$GITHUB_ENV"
+          cmake -S linux -B build -DCMAKE_BUILD_TYPE=Release \
+            -DTAILREMOTE_VERSION="${VERSION}"
+          cmake --build build --parallel "$(nproc)"
+          strip --strip-all build/tailremote || true
+
+      - name: Assemble package tree
+        run: |
+          set -e
+          install -Dm755 build/tailremote dist/usr/bin/tailremote
+          install -dm755 dist/usr/share/tailremote/web
+          cp -a web/. dist/usr/share/tailremote/web/
+          python3 scripts/minify-web.py dist/usr/share/tailremote/web || true
+          install -Dm644 linux/packaging/tailremote.desktop \
+            dist/usr/share/applications/tailremote.desktop
+          install -Dm644 web/icon.svg \
+            dist/usr/share/icons/hicolor/scalable/apps/tailremote.svg
+          install -Dm644 web/icon-180.png \
+            dist/usr/share/icons/hicolor/180x180/apps/tailremote.png
+          # Upstream service targets hyprland-session.target; niri uses
+          # the generic graphical-session.target.
+          sed 's/^WantedBy=.*/WantedBy=graphical-session.target/' \
+            linux/packaging/tailremote-host.service \
+            > dist/usr/lib/systemd/user/tailremote-host.service
+          install -Dm644 packaging/control dist/DEBIAN/control.tmpl
+          sed "s/@VERSION@/${PKGVER}/" packaging/control > dist/DEBIAN/control
+          rm dist/DEBIAN/control.tmpl
+          dpkg-deb --build --root-owner-group dist "tailremote_${PKGVER}_amd64.deb"
+          dpkg-deb --info "tailremote_${PKGVER}_amd64.deb" | head -20
+          dpkg-deb --contents "tailremote_${PKGVER}_amd64.deb" | head -12
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tailremote-debian13-amd64
+          path: ./*.deb
+
+      - name: Attach .deb to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+          gh release create "${GITHUB_REF_NAME}" --generate-notes ./*.deb || \
+            gh release upload "${GITHUB_REF_NAME}" ./*.deb --clobber

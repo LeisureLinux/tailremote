@@ -1,0 +1,15 @@
+Package: tailremote
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: LeisureLinux <contact@freelamp.com>
+Depends: libc6 (>= 2.36), libssl3t64 (>= 3.0), libwayland-client0, libpipewire-0.3-0t64, curl, wl-clipboard
+Description: Tiny browser-based remote desktop host (niri/Debian 13 fork)
+ Pure-C native host (~0.5 MB) that streams a Wayland desktop to any browser
+ over Tailscale or LAN via P2P WebRTC. Viewer needs no app to install.
+ .
+ This fork adds niri output enumeration (`niri msg --json outputs`) so the
+ host works on generic wlroots compositors such as niri on Debian 13,
+ in addition to upstream's Hyprland/Omarchy support.
+Homepage: https://github.com/LeisureLinux/tailremote

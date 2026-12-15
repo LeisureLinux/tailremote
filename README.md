@@ -8,6 +8,26 @@
 
 **The fastest remote desktop. 0.5 MB native host (macOS · Windows · Omarchy), ultra-low-latency, butter smooth, over Tailscale & LAN.**
 
+[![Build Debian 13 (.deb)](https://github.com/LeisureLinux/tailremote/actions/workflows/deb.yml/badge.svg?branch=niri)](https://github.com/LeisureLinux/tailremote/actions/workflows/deb.yml)
+</div>
+
+## Why fork?
+
+This is a personal fork of [LewisOrton/tailremote](https://github.com/LewisOrton/tailremote) that makes the native host work on **generic wlroots Wayland compositors — specifically niri on Debian 13**, not just Hyprland/Omarchy.
+
+Upstream's capture stack is already portable: it uses `wlr-screencopy` + `linux-dmabuf` for capture, `zwlr_virtual_pointer` for input, VA-API/NVENC for encoding, and PipeWire for audio. niri exports every one of those protocols. The only blocker was that upstream enumerates displays by calling `hyprctl -j monitors`, which does not exist on niri — so the host started but the viewer showed "No displays attached".
+
+The `niri` branch fixes exactly that:
+
+- `linux/src/capture/tr_capture_displays.c`: when `hyprctl` is unavailable, run `niri msg --json outputs` and parse the output object into `tr_display_t` (name, geometry, scale, refresh, primary from `niri msg focused-output`);
+- `linux/src/tr_json.{c,h}`: expose two small object-iteration helpers needed to read niri's JSON object.
+
+That's ~103 lines of C. Everything else (capture, encode, input, audio, WebRTC) is untouched and works on niri as-is — verified by actually streaming a live niri desktop to a browser at 60 fps.
+
+CI builds an **amd64 `.deb` for Debian 13** in a `debian:trixie` container and attaches it to tagged releases. The package ships the binary, web assets, desktop entry and a systemd user unit retargeted from `hyprland-session.target` to the generic `graphical-session.target`.
+
+<div align="center">
+
 [Benchmarked #1 against Parsec, Moonlight, RDP, RustDesk, TeamViewer, AnyDesk & more →](https://tailremote.com/blog/fastest-remote-desktop-benchmark)
 
 **[Website](https://tailremote.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/docs)** &nbsp;·&nbsp; **[SKILL.md](SKILL.md)** &nbsp;·&nbsp; **[Support](https://buymeacoffee.com/lewisorton)**

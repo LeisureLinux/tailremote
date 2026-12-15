@@ -108,6 +108,9 @@ void tr_json_free(tr_jv_t *v);
 /* Safe accessors (NULL-safe) */
 const tr_jv_t *tr_jv_get(const tr_jv_t *obj, const char *key);
 const tr_jv_t *tr_jv_at(const tr_jv_t *arr, size_t index);
+/* Object key/value access by index (niri outputs are a JSON object keyed by output name). */
+const char *tr_jv_obj_key(const tr_jv_t *obj, size_t index);
+const tr_jv_t *tr_jv_obj_val_at(const tr_jv_t *obj, size_t index);
 size_t tr_jv_len(const tr_jv_t *v);
 
 const char *tr_jv_str(const tr_jv_t *v, const char *fallback);

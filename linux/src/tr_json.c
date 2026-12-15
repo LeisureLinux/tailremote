@@ -706,6 +706,16 @@ size_t tr_jv_len(const tr_jv_t *v) {
     return 0;
 }
 
+const char *tr_jv_obj_key(const tr_jv_t *v, size_t index) {
+    if (!v || v->type != TR_JV_OBJECT || index >= v->u.obj.count) return NULL;
+    return v->u.obj.pairs[index].key;
+}
+
+const tr_jv_t *tr_jv_obj_val_at(const tr_jv_t *v, size_t index) {
+    if (!v || v->type != TR_JV_OBJECT || index >= v->u.obj.count) return NULL;
+    return v->u.obj.pairs[index].val;
+}
+
 const char *tr_jv_str(const tr_jv_t *v, const char *fallback) {
     if (!v || v->type != TR_JV_STRING || !v->u.str.s) return fallback;
     return v->u.str.s;
