@@ -419,7 +419,19 @@ tr_capture_t *tr_capture_create(const char *display_id, int target_fps,
     atomic_init(&cap->settle_req, false);
     atomic_init(&cap->show_cursor, false);
     atomic_init(&cap->cursor_dirty, false);
-    atomic_init(&cap->dmabuf_disabled, false);
+    /* Optional: force SHM capture instead of DMA-BUF (useful when the
+     * compositor renders on a different DRM device than the VA-API encoder,
+     * e.g. virgl render node + passed-through Intel GPU VF). Set
+     * TAILREMOTE_DISABLE_DMABUF=1 to force the wl_shm capture path. */
+    {
+        const char *env = getenv("TAILREMOTE_DISABLE_DMABUF");
+        bool force_shm = env && (*env == '1' || *env == 't' || *env == 'T' ||
+                                 *env == 'y' || *env == 'Y' || *env == 'o' || *env == 'O');
+        if (force_shm) {
+            fprintf(stderr, "[capture] TAILREMOTE_DISABLE_DMABUF set: using SHM capture\n");
+        }
+        atomic_init(&cap->dmabuf_disabled, force_shm);
+    }
     return cap;
 }
 
