@@ -3,6 +3,18 @@
 All notable changes to TailRemote are documented in this file.
 Each release section is the single source of truth for GitHub Release notes (extracted via `python3 scripts/extract-changelog.py <version>`).
 
+## v2.0.0-niri-shm (2026-12-16)
+
+### Highlights
+
+- **Optional SHM capture via `TAILREMOTE_DISABLE_DMABUF=1`**: When Wayland rendering and VA-API encoding happen on different DRM devices (e.g. a virtual `virtio-gpu` render node for the compositor and a passed-through Intel GPU VF for hardware encoding), DMA-BUF frames cannot be imported by the encoder and the viewer shows a black screen with zero video bytes. Setting `TAILREMOTE_DISABLE_DMABUF=1` forces the `wl_shm` capture path, so frames are copied through system memory and encoded correctly. Default behaviour (DMA-BUF preferred) is unchanged.
+
+### Verified setup
+
+- Host: Debian 13 / xanmod 7.3.8, Xe driver with SR-IOV (`intel_iommu=on`, `xe.force_probe=46a6`, `xe.max_vfs=1`), PF drives the host desktop, one VF bound to `vfio-pci` and passed through.
+- Guest: Debian 13 with 7.3.4+ kernel and Xe driver for the VF, niri on `virtio-gpu` (renderD128), Intel VF on renderD129 providing VA-API H.264/HEVC encoding.
+- Result: `capture: shm`, `encoder: vaapi_hevc`, 1920x1080@60 live browser stream.
+
 ## v2.1.0 (2026-12-15)
 
 ### Highlights

@@ -24,6 +24,10 @@ The `niri` branch fixes exactly that:
 
 That's ~103 lines of C. Everything else (capture, encode, input, audio, WebRTC) is untouched and works on niri as-is — verified by actually streaming a live niri desktop to a browser at 60 fps.
 
+### `v2.0.0-niri-shm`: SHM capture option for mixed-GPU / SR-IOV setups
+
+When niri renders on one DRM device (e.g. a virtual `virtio-gpu` render node) but VA-API encoding runs on another (e.g. a passed-through Intel GPU VF), DMA-BUF frames exported by the compositor cannot be imported by the encoder: the host counts encoded frames but the browser sees no video. This fork adds an opt-in switch, `TAILREMOTE_DISABLE_DMABUF=1`, that forces the `wl_shm` capture path so frames are copied through system memory and encoded correctly. Default behaviour is unchanged. Verified with a Debian 13 guest (niri on virgl + Intel iGPU SR-IOV VF, 1920x1080@60, `vaapi_hevc`, `capture: shm`). Set it as a systemd user service `Environment=` line for `tailremote-host.service`.
+
 CI builds an **amd64 `.deb` for Debian 13** in a `debian:trixie` container and attaches it to tagged releases. The package ships the binary, web assets, desktop entry and a systemd user unit retargeted from `hyprland-session.target` to the generic `graphical-session.target`.
 
 ### Sibling project: Trayscale (tailnet GUI)
