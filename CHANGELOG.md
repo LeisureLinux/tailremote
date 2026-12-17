@@ -3,6 +3,15 @@
 All notable changes to TailRemote are documented in this file.
 Each release section is the single source of truth for GitHub Release notes (extracted via `python3 scripts/extract-changelog.py <version>`).
 
+## v2.2.0-niri-1 (2026-12-17)
+
+### Highlights
+
+- **Upstream v2.2.0 merged into the niri fork**: picks up the latest upstream improvements (web viewer, input handling, display controls, WebRTC pacing, platform fixes) while keeping the Debian 13 / generic wlroots patches.
+- **niri and mixed-GPU support retained**: display enumeration via `niri msg --json outputs`, `graphical-session.target` service, and the opt-in `TAILREMOTE_DISABLE_DMABUF=1` SHM capture path for niri on virtio-gpu with a passed-through Intel GPU VF for VA-API encoding.
+- **Mobile soft keyboard text injection**: the Linux host now handles the viewer's `{"type":"text"}` messages, so touch-device soft keyboards can type into the remote session (ASCII, US layout with Shift mapping).
+- **Debian 13 `.deb`**: amd64 package built by GitHub Actions in a `debian:trixie` container and attached to this release.
+
 ## v2.0.0-niri-shm (2026-12-16)
 
 ### Highlights
