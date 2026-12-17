@@ -254,3 +254,69 @@ void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods)
     pthread_mutex_unlock(&in->lock);
 }
 
+
+/* Map a single ASCII character to its US-layout DOM code and Shift need. */
+static bool text_char_dom_code(char c, char *dom, size_t cap, bool *shift) {
+    *shift = false;
+    switch (c) {
+        case ' ':  snprintf(dom, cap, "Space");   return true;
+        case '\t': snprintf(dom, cap, "Tab");     return true;
+        case '\n': case '\r': snprintf(dom, cap, "Enter"); return true;
+        case '\b': case 127: snprintf(dom, cap, "Backspace"); return true;
+        case '-':  snprintf(dom, cap, "Minus");   return true;
+        case '_':  *shift = true; snprintf(dom, cap, "Minus"); return true;
+        case '=':  snprintf(dom, cap, "Equal");   return true;
+        case '+':  *shift = true; snprintf(dom, cap, "Equal"); return true;
+        case '[':  snprintf(dom, cap, "BracketLeft"); return true;
+        case '{':  *shift = true; snprintf(dom, cap, "BracketLeft"); return true;
+        case ']':  snprintf(dom, cap, "BracketRight"); return true;
+        case '}':  *shift = true; snprintf(dom, cap, "BracketRight"); return true;
+        case '\\': snprintf(dom, cap, "Backslash"); return true;
+        case '|':  *shift = true; snprintf(dom, cap, "Backslash"); return true;
+        case ';':  snprintf(dom, cap, "Semicolon"); return true;
+        case ':':  *shift = true; snprintf(dom, cap, "Semicolon"); return true;
+        case '\'': snprintf(dom, cap, "Quote");   return true;
+        case '"':  *shift = true; snprintf(dom, cap, "Quote"); return true;
+        case '`':  snprintf(dom, cap, "Backquote"); return true;
+        case '~':  *shift = true; snprintf(dom, cap, "Backquote"); return true;
+        case ',':  snprintf(dom, cap, "Comma");   return true;
+        case '<':  *shift = true; snprintf(dom, cap, "Comma"); return true;
+        case '.':  snprintf(dom, cap, "Period");  return true;
+        case '>':  *shift = true; snprintf(dom, cap, "Period"); return true;
+        case '/':  snprintf(dom, cap, "Slash");   return true;
+        case '?':  *shift = true; snprintf(dom, cap, "Slash"); return true;
+        case '!':  *shift = true; snprintf(dom, cap, "Digit1"); return true;
+        case '@':  *shift = true; snprintf(dom, cap, "Digit2"); return true;
+        case '#':  *shift = true; snprintf(dom, cap, "Digit3"); return true;
+        case '$':  *shift = true; snprintf(dom, cap, "Digit4"); return true;
+        case '%':  *shift = true; snprintf(dom, cap, "Digit5"); return true;
+        case '^':  *shift = true; snprintf(dom, cap, "Digit6"); return true;
+        case '&':  *shift = true; snprintf(dom, cap, "Digit7"); return true;
+        case '*':  *shift = true; snprintf(dom, cap, "Digit8"); return true;
+        case '(':  *shift = true; snprintf(dom, cap, "Digit9"); return true;
+        case ')':  *shift = true; snprintf(dom, cap, "Digit0"); return true;
+        default: break;
+    }
+    if (c >= 'a' && c <= 'z') { snprintf(dom, cap, "Key%c", c - 'a' + 'A'); return true; }
+    if (c >= 'A' && c <= 'Z') { *shift = true; snprintf(dom, cap, "Key%c", c); return true; }
+    if (c >= '0' && c <= '9') { snprintf(dom, cap, "Digit%c", c); return true; }
+    return false;
+}
+
+/* Type a UTF-8 text string (touch viewer soft keyboard sends {"type":"text"}).
+ * ASCII only; non-ASCII bytes are skipped (US layout virtual keyboard). */
+void tr_input_text(tr_input_t *in, const char *text) {
+    if (!in || !text) return;
+    for (const char *p = text; *p; ++p) {
+        unsigned char c = (unsigned char)*p;
+        if (c >= 0x80) continue;
+        char dom[16];
+        bool shift = false;
+        if (!text_char_dom_code((char)c, dom, sizeof(dom), &shift)) continue;
+        const uint8_t hint = shift ? TR_MOD_SHIFT : 0;
+        if (shift) tr_input_key(in, "ShiftLeft", true, TR_MOD_SHIFT);
+        tr_input_key(in, dom, true, hint);
+        tr_input_key(in, dom, false, hint);
+        if (shift) tr_input_key(in, "ShiftLeft", false, 0);
+    }
+}
